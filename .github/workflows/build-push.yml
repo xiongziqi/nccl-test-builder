@@ -2,8 +2,8 @@ name: Build and Push NCCL Test Image
 
 on:
   push:
-    branches: [ "main" ] # 当 main 分支有代码提交时触发
-  workflow_dispatch:     # 允许手动点击按钮触发
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -13,11 +13,25 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
+      # =============== 新增步骤：清理磁盘空间 ===============
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          # 这是一个现成的 Action，专门用来腾空间的
+          # 下面设置为 true 表示删除这些预装软件
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+      # ====================================================
+
       - name: Login to Aliyun ACR
         uses: docker/login-action@v3
         with:
           registry: crpi-cf3skza02u86mj4q.cn-chengdu.personal.cr.aliyuncs.com
-          # 这里复用你之前配置好的 Secrets
           username: ${{ secrets.ALIYUN_USERNAME }}
           password: ${{ secrets.ALIYUN_PASSWORD }}
 
@@ -26,5 +40,4 @@ jobs:
         with:
           context: .
           push: true
-          # 目标镜像地址 (构建完直接推过去)
           tags: crpi-cf3skza02u86mj4q.cn-chengdu.personal.cr.aliyuncs.com/hong_mirror_k8s/nccl-test:v1
